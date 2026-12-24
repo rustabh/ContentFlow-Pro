@@ -80,6 +80,7 @@ export interface ContentItem {
   approval: ApprovalStatus;
   status: ContentStatus;
   approvalHistory?: ApprovalLogEntry[];
+  approvalRequestedAt?: string; // ISO timestamp — set when status first moves to "Approval", cleared when it moves away; used to flag stale approvals
   postedAt?: string; // ISO timestamp — set when the queue engine marks it Posted
   mediaKey?: string; // Netlify Blobs key for the attached image/video
   mediaContentType?: string;

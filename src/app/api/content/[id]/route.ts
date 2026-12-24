@@ -19,6 +19,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
   const prev = db.content[idx];
   const date: string = fields.date ?? prev.date;
   const nextApproval = fields.approval ?? prev.approval;
+  const nextStatus = fields.status ?? prev.status;
 
   const merged = {
     ...prev,
@@ -27,6 +28,12 @@ export async function PUT(req: NextRequest, { params }: Params) {
     clientId: prev.clientId,
     date,
     month: date.slice(0, 7),
+    approvalRequestedAt:
+      nextStatus === "Approval" && prev.status !== "Approval"
+        ? new Date().toISOString()
+        : nextStatus !== "Approval"
+          ? undefined
+          : prev.approvalRequestedAt,
   };
   db.content[idx] = applyApproval(merged, nextApproval, approvalNote ?? "", approvedBy ?? "");
   await writeDb(db);

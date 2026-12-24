@@ -44,6 +44,7 @@ export default function ContentEditModal({
   const [uploadError, setUploadError] = useState("");
   const [rewriting, setRewriting] = useState(false);
   const [rewriteError, setRewriteError] = useState("");
+  const [duplicating, setDuplicating] = useState(false);
 
   useEffect(() => {
     setDraft(item);
@@ -73,6 +74,34 @@ export default function ContentEditModal({
       onSaved(await res.json());
       onClose();
     }
+  };
+
+  const duplicateToNextWeek = async () => {
+    setDuplicating(true);
+    const nextDate = new Date(`${draft.date}T00:00:00`);
+    nextDate.setDate(nextDate.getDate() + 7);
+    const date = nextDate.toISOString().slice(0, 10);
+    await fetch("/api/content", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        clientId: draft.clientId,
+        date,
+        time: draft.time,
+        platform: draft.platform,
+        type: draft.type,
+        topic: draft.topic,
+        caption: draft.caption,
+        hashtags: draft.hashtags,
+        cta: draft.cta,
+        designer: draft.designer,
+        editor: draft.editor,
+        shooter: draft.shooter,
+      }),
+    });
+    setDuplicating(false);
+    onSaved(draft);
+    onClose();
   };
 
   const remove = async () => {
@@ -295,6 +324,17 @@ export default function ContentEditModal({
           </Field>
         </div>
 
+        {draft.status === "Approval" && draft.approvalRequestedAt && (
+          <p className="text-xs text-amber-600">
+            Awaiting approval since {formatDate(draft.approvalRequestedAt.slice(0, 10))} (
+            {Math.max(
+              0,
+              Math.floor((Date.now() - new Date(draft.approvalRequestedAt).getTime()) / 86_400_000)
+            )}{" "}
+            day{Math.floor((Date.now() - new Date(draft.approvalRequestedAt).getTime()) / 86_400_000) === 1 ? "" : "s"})
+          </p>
+        )}
+
         {draft.approvalHistory && draft.approvalHistory.length > 0 && (
           <div className="rounded-xl border border-gray-100 bg-gray-50/60 p-3">
             <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
@@ -334,9 +374,14 @@ export default function ContentEditModal({
         )}
 
         <div className="flex items-center justify-between pt-2">
-          <Button variant="danger" onClick={remove}>
-            Delete
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="danger" onClick={remove}>
+              Delete
+            </Button>
+            <Button variant="secondary" onClick={duplicateToNextWeek} disabled={duplicating}>
+              {duplicating ? "Duplicating…" : "📋 Duplicate → Next Week"}
+            </Button>
+          </div>
           <div className="flex gap-2">
             <Button variant="secondary" onClick={onClose}>
               Cancel

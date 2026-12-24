@@ -96,11 +96,26 @@ export async function GET(req: NextRequest) {
       href: "/shoots",
     });
   }
-  const pendingApproval = monthItems.filter((c) => c.status === "Approval").length;
-  if (pendingApproval > 0) {
+  const pendingApprovalItems = monthItems.filter((c) => c.status === "Approval");
+  const STALE_APPROVAL_DAYS = 3;
+  const nowMs = Date.now();
+  const staleApprovals = pendingApprovalItems.filter(
+    (c) =>
+      c.approvalRequestedAt &&
+      (nowMs - new Date(c.approvalRequestedAt).getTime()) / 86_400_000 >= STALE_APPROVAL_DAYS
+  );
+  if (staleApprovals.length > 0) {
+    notifications.push({
+      id: "approvals-stale",
+      title: `${staleApprovals.length} approval${staleApprovals.length > 1 ? "s" : ""} stuck ${STALE_APPROVAL_DAYS}+ days`,
+      detail: "Nudge the client or decide internally — these are holding up the schedule",
+      href: "/planner",
+    });
+  }
+  if (pendingApprovalItems.length > 0) {
     notifications.push({
       id: "approvals",
-      title: `${pendingApproval} item${pendingApproval > 1 ? "s" : ""} awaiting approval`,
+      title: `${pendingApprovalItems.length} item${pendingApprovalItems.length > 1 ? "s" : ""} awaiting approval`,
       detail: "Review and approve to keep the schedule on track",
       href: "/planner",
     });

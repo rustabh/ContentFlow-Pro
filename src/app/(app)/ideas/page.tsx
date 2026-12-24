@@ -18,6 +18,7 @@ export default function IdeasPage() {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [clientId, setClientId] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [toppingUp, setToppingUp] = useState(false);
   const { query } = useSearch();
 
   useEffect(() => {
@@ -63,6 +64,28 @@ export default function IdeasPage() {
     load();
   };
 
+  const LOW_IDEA_THRESHOLD = 3;
+
+  const topUpAllClients = async () => {
+    if (!clients || clients.length === 0) return;
+    setToppingUp(true);
+    const allIdeas: Idea[] = await fetch("/api/ideas").then((r) => r.json());
+    const countByClient = new Map<string, number>();
+    for (const idea of allIdeas) {
+      countByClient.set(idea.clientId, (countByClient.get(idea.clientId) ?? 0) + 1);
+    }
+    const low = clients.filter((c) => (countByClient.get(c.id) ?? 0) < LOW_IDEA_THRESHOLD);
+    for (const c of low) {
+      await fetch("/api/ideas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId: c.id, count: 6 }),
+      }).catch(() => {});
+    }
+    setToppingUp(false);
+    load();
+  };
+
   const remove = async (idea: Idea) => {
     await fetch(`/api/ideas/${idea.id}`, { method: "DELETE" });
     load();
@@ -95,6 +118,9 @@ export default function IdeasPage() {
             </Select>
             <Button onClick={generate} disabled={!clientId || generating}>
               {generating ? "Generating…" : "💡 Generate Ideas"}
+            </Button>
+            <Button variant="secondary" onClick={topUpAllClients} disabled={toppingUp}>
+              {toppingUp ? "Topping up…" : "✨ Top Up All Clients"}
             </Button>
           </div>
         }
